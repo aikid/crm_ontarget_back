@@ -149,11 +149,24 @@ function normalizeUserClient(role, clientId) {
 }
 
 router.get("/clients", async (_request, response) => {
-  const rows = await prisma.client.findMany({
-    include: { _count: { select: { stores: true, campaigns: true, users: true, leads: true } } },
-    orderBy: { name: "asc" },
+  const [rows, sellerCounts] = await Promise.all([
+    prisma.client.findMany({
+      include: { _count: { select: { stores: true, campaigns: true, users: true, leads: true } } },
+      orderBy: { name: "asc" },
+    }),
+    prisma.user.groupBy({
+      by: ["clientId"],
+      where: { role: "SELLER", clientId: { not: null } },
+      _count: { _all: true },
+    }),
+  ]);
+  const sellersByClient = new Map(sellerCounts.map((row) => [row.clientId, row._count._all]));
+  response.json({
+    data: rows.map((row) => ({
+      ...row,
+      _count: { ...row._count, sellers: sellersByClient.get(row.id) || 0 },
+    })),
   });
-  response.json({ data: rows });
 });
 
 router.post("/clients", async (request, response) => {
