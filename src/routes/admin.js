@@ -31,7 +31,10 @@ const storeUpdate = z.object({ name: name.optional(), shortName: z.string().trim
 const campaignStatus = z.enum(["ACTIVE", "INACTIVE", "COMPLETED"]);
 const campaignCreate = z.object({
   clientId: z.string().min(1),
-  storeId: z.string().min(1),
+  storeId: z.preprocess(
+    (value) => typeof value === "string" && value.trim() === "" ? undefined : value,
+    z.string().min(1).optional(),
+  ),
   name,
   status: campaignStatus.default("ACTIVE"),
   startDate: z.coerce.date(),
@@ -100,6 +103,43 @@ async function activeClient(clientId) {
 async function activeStore(clientId, storeId) {
   const store = await prisma.store.findFirst({ where: { id: storeId, clientId, active: true } });
   if (!store) throw new HttpError(400, "Loja inexistente, inativa ou pertencente a outro cliente.");
+  return store;
+}
+
+async function campaignStore(transaction, clientId, requestedStoreId) {
+  if (requestedStoreId) {
+    const store = await transaction.store.findFirst({
+      where: { id: requestedStoreId, clientId, active: true },
+    });
+    if (!store) throw new HttpError(400, "Loja inexistente, inativa ou pertencente a outro cliente.");
+    return store;
+  }
+
+  // Paliativo para clientes que possuem vendedor, mas ainda não possuem a
+  // estrutura obrigatória exigida pelo modelo atual de campanhas.
+  await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`campaign-store:${clientId}`}))`;
+  const existingStore = await transaction.store.findFirst({
+    where: { clientId, active: true },
+    orderBy: { createdAt: "asc" },
+  });
+  if (existingStore) return existingStore;
+
+  const seller = await transaction.user.findFirst({
+    where: { clientId, role: "SELLER", active: true },
+    orderBy: { createdAt: "asc" },
+  });
+  if (!seller) {
+    throw new HttpError(409, "Cadastre um vendedor ativo para este cliente antes de criar a ação.");
+  }
+
+  const store = await transaction.store.create({
+    data: {
+      clientId,
+      name: seller.name,
+      shortName: seller.sellerOption || "Todos",
+    },
+  });
+  await transaction.user.update({ where: { id: seller.id }, data: { storeId: store.id } });
   return store;
 }
 
@@ -255,8 +295,11 @@ router.get("/campaigns", async (request, response) => {
 router.post("/campaigns", async (request, response) => {
   const data = campaignCreate.parse(request.body);
   await activeClient(data.clientId);
-  await activeStore(data.clientId, data.storeId);
-  response.status(201).json(await prisma.campaign.create({ data }));
+  const created = await prisma.$transaction(async (transaction) => {
+    const store = await campaignStore(transaction, data.clientId, data.storeId);
+    return transaction.campaign.create({ data: { ...data, storeId: store.id } });
+  });
+  response.status(201).json(created);
 });
 
 router.patch("/campaigns/:id", async (request, response) => {
