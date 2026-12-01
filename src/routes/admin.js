@@ -117,7 +117,7 @@ async function campaignStore(transaction, clientId, requestedStoreId) {
 
   // Paliativo para clientes que possuem vendedor, mas ainda não possuem a
   // estrutura obrigatória exigida pelo modelo atual de campanhas.
-  await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`campaign-store:${clientId}`}))`;
+  await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`campaign-store:${clientId}`}))::text AS "lock"`;
   const existingStore = await transaction.store.findFirst({
     where: { clientId, active: true },
     orderBy: { createdAt: "asc" },
@@ -126,7 +126,7 @@ async function campaignStore(transaction, clientId, requestedStoreId) {
 
   const seller = await transaction.user.findFirst({
     where: { clientId, role: "SELLER", active: true },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
   });
   if (!seller) {
     throw new HttpError(409, "Cadastre um vendedor ativo para este cliente antes de criar a ação.");
