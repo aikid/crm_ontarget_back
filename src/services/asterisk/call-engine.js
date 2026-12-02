@@ -4,7 +4,7 @@ const { HttpError } = require("../../lib/http-error");
 const prisma = require("../../lib/prisma");
 const { AriClient, AriRequestError } = require("./ari-client");
 const { persistCorrelatedAriEvent } = require("./ari-event-store");
-const { isTerminalStatus } = require("./call-domain");
+const { isTerminalStatus, toOverteleDialString } = require("./call-domain");
 const { transitionCall } = require("./call-state");
 const { accountForExtension } = require("./sip-accounts");
 
@@ -159,7 +159,7 @@ class AsteriskCallEngine {
     try {
       await this.client.post(`/channels/${encodeURIComponent(channelId)}/ring`);
       await this.client.post("/channels", {
-        endpoint: `PJSIP/${call.destinationE164}@${this.config.trunkName}`,
+        endpoint: `PJSIP/${toOverteleDialString(call.destinationE164)}@${this.config.trunkName}`,
         app: this.config.ariApp,
         appArgs: "outbound",
         channelId: remoteChannelId,

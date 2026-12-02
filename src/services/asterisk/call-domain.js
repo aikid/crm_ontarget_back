@@ -32,6 +32,11 @@ function maskDestination(destination) {
   return `${value.slice(0, 2)}${"*".repeat(value.length - 6)}${value.slice(-4)}`;
 }
 
+function toOverteleDialString(destination) {
+  const e164 = normalizeBrazilianDestination(destination);
+  return `0${e164.slice(2)}`;
+}
+
 function isTerminalStatus(status) {
   return TERMINAL_STATUSES.has(status);
 }
@@ -55,4 +60,5 @@ module.exports = {
   isTerminalStatus,
   maskDestination,
   normalizeBrazilianDestination,
+  toOverteleDialString,
 };

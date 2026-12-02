@@ -103,7 +103,7 @@ test("origina pela OverTele somente após validar canal e intenção", async () 
   assert.equal(transitions[0].status, "DIALING");
   assert.equal(calls[0].path, "/channels/web-1/ring");
   assert.equal(calls[1].path, "/channels");
-  assert.equal(calls[1].query.endpoint, "PJSIP/5511999999999@overtele");
+  assert.equal(calls[1].query.endpoint, "PJSIP/011999999999@overtele");
   assert.equal(calls[1].query.appArgs, "outbound");
 });
 

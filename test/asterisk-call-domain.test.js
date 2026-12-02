@@ -6,9 +6,10 @@ const {
   isTerminalStatus,
   maskDestination,
   normalizeBrazilianDestination,
+  toOverteleDialString,
 } = require("../src/services/asterisk/call-domain");
 
-test("normaliza destino brasileiro no formato exigido pela OverTele", () => {
+test("normaliza destino brasileiro para E.164 canônico", () => {
   assert.equal(normalizeBrazilianDestination("(11) 94734-1276"), "5511947341276");
   assert.equal(normalizeBrazilianDestination("+55 11 94734-1276"), "5511947341276");
   assert.equal(normalizeBrazilianDestination("61 3333-4444"), "556133334444");
@@ -18,6 +19,11 @@ test("normaliza destino brasileiro no formato exigido pela OverTele", () => {
 test("mascara o destino sem revelar o telefone completo", () => {
   assert.equal(maskDestination("5511947341276"), "55*******1276");
   assert.equal(maskDestination("556133334444"), "55******4444");
+});
+
+test("converte E.164 para o formato 0+DDD+número exigido pela OverTele", () => {
+  assert.equal(toOverteleDialString("5511947341276"), "011947341276");
+  assert.equal(toOverteleDialString("556133334444"), "06133334444");
 });
 
 test("valida a máquina de estados técnica da chamada", () => {

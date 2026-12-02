@@ -115,6 +115,7 @@ Credenciais SIP já apareceram em uma conversa de desenvolvimento. Elas devem se
 ## 7. Telefonia e regras de UX dependentes do backend
 
 - Asterisk/ARI + OverTele é o caminho atual; 3CX permanece como legado temporário.
+- A OverTele exige originação no formato `0 + DDD + número`. O banco continua armazenando o destino canônico em E.164 (`55 + DDD + número`), e `call-engine.js` converte somente ao montar o endpoint PJSIP.
 - O destino da chamada vem do lead reservado no servidor, nunca do navegador.
 - `POST /api/telephony/asterisk/calls` exige `Idempotency-Key`.
 - O botão de encerrar deve ficar indisponível ao SDR antes de a chamada ser atendida, quando o estado técnico permitir essa distinção.
