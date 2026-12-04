@@ -162,7 +162,7 @@ Quando nenhuma aba é informada, o backend usa o `gid` do link; se ele não exis
 
 ### Fila SDR, tentativas e retornos
 
-A fila usa PostgreSQL com `FOR UPDATE SKIP LOCKED`. Cada lead fica reservado por 15 minutos para um único SDR, e o frontend renova essa reserva durante o atendimento. Uma tentativa só pode ser registrada pelo SDR proprietário da reserva.
+A fila usa PostgreSQL com `FOR UPDATE SKIP LOCKED`. Cada lead fica reservado por 15 minutos para um único SDR, e o frontend renova essa reserva durante o atendimento. Uma tentativa só pode ser registrada pelo SDR proprietário da reserva. Essa reserva operacional é independente da atribuição temporária criada após uma tentativa sem contato.
 
 | Ação | Endpoint |
 |---|---|
@@ -174,7 +174,7 @@ A fila usa PostgreSQL com `FOR UPDATE SKIP LOCKED`. Cada lead fica reservado por
 | Reservar um retorno vencido | `POST /api/sdr/callbacks/:leadId/claim` |
 | Registrar tentativa e resultado | `POST /api/leads/:leadId/outcomes` |
 
-Retornos são atribuídos ao SDR que os registrou e ficam fora da fila automática. O limite é de três tentativas por lead. `NO_ANSWER` devolve o lead à fila até a terceira tentativa; ao atingir o limite, o status passa a `EXHAUSTED`.
+Retornos são atribuídos ao SDR que os registrou e ficam fora da fila automática. Após `NO_ANSWER` ou `VOICEMAIL`, o lead permanece visível somente para o mesmo SDR por três dias. Outra tentativa sem contato antes do vencimento acrescenta mais três dias ao prazo vigente; depois do vencimento, o lead volta automaticamente à fila geral. Na terceira tentativa sem contato, o status passa a `LIMBO` e o lead não retorna à fila.
 
 ### Dashboard e consulta operacional
 

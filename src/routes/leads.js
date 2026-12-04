@@ -3,6 +3,7 @@ const { Prisma } = require("@prisma/client");
 const prisma = require("../lib/prisma");
 const { HttpError, required } = require("../lib/http-error");
 const { findLead, leadInclude } = require("../services/lead-query");
+const { assignmentAfterOutcome, isAssignmentOutcome } = require("../services/lead-assignment");
 const { serializeLead } = require("../services/serializers");
 const { leadForAuth } = require("../auth/access");
 const { requireCsrf, requireRole } = require("../middleware/auth");
@@ -116,9 +117,16 @@ router.post("/:leadId/outcomes", requireRole("SDR"), requireCsrf, async (request
     }
 
     const sequence = lead.attempts + 1;
-    const status = ["NO_ANSWER", "VOICEMAIL"].includes(outcome)
-      ? (sequence >= 3 ? "EXHAUSTED" : "PENDING")
+    const status = isAssignmentOutcome(outcome)
+      ? (sequence >= 3 ? "LIMBO" : "PENDING")
       : leadStatusByOutcome[outcome];
+    const assignment = assignmentAfterOutcome({
+      outcome,
+      sequence,
+      sdrId: request.auth.user.id,
+      currentExpiry: lead.assignedSdrId === request.auth.user.id ? lead.assignmentExpiresAt : null,
+      now,
+    });
 
     const attempt = await tx.attempt.create({
       data: {
@@ -143,6 +151,7 @@ router.post("/:leadId/outcomes", requireRole("SDR"), requireCsrf, async (request
         reservedById: null,
         reservedAt: null,
         reservedUntil: null,
+        ...assignment,
       },
     });
 

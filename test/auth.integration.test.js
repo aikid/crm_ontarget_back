@@ -674,6 +674,25 @@ test("reserva um único lead sob concorrência e exige o SDR proprietário", asy
     assert.equal(updated.statusCode, "PENDING");
     assert.equal(updated.reservation, null);
     assert.ok((await prisma.call.findUnique({ where: { id: linkedCall.id } })).attemptId);
+
+    const assignedLead = await prisma.lead.findUnique({ where: { id: claimed.id } });
+    assert.equal(assignedLead.assignedSdrId, winner.body.user.id);
+    assert.ok(assignedLead.assignmentExpiresAt > new Date());
+
+    const foreignClaim = await request("/api/sdr/queue/claim", {
+      method: "POST",
+      headers: { Cookie: loser.cookie, "X-CSRF-Token": loser.body.csrfToken },
+      body: payload,
+    });
+    assert.equal(foreignClaim.status, 404);
+
+    const ownerClaim = await request("/api/sdr/queue/claim", {
+      method: "POST",
+      headers: { Cookie: winner.cookie, "X-CSRF-Token": winner.body.csrfToken },
+      body: payload,
+    });
+    assert.equal(ownerClaim.status, 200);
+    assert.equal((await ownerClaim.json()).id, claimed.id);
   } finally {
     await cleanupQueueFixture(fixture);
     await cleanupTestSdrs(firstSdr.user, secondSdr.user);
@@ -746,8 +765,13 @@ test("caixa postal limita três tentativas, retorno sai da fila e agendado vira 
       assert.equal(outcome.status, 201);
       const saved = await outcome.json();
       assert.equal(saved.attempts, sequence);
-      assert.equal(saved.statusCode, sequence === 3 ? "EXHAUSTED" : "PENDING");
+      assert.equal(saved.statusCode, sequence === 3 ? "LIMBO" : "PENDING");
     }
+
+    const limboLead = await prisma.lead.findUnique({ where: { id: exhaustedLead.id } });
+    assert.equal(limboLead.status, "LIMBO");
+    assert.equal(limboLead.assignedSdrId, null);
+    assert.equal(limboLead.assignmentExpiresAt, null);
 
     const callbackClaim = await request("/api/sdr/queue/claim", { method: "POST", headers, body: claimBody });
     assert.equal(callbackClaim.status, 200);

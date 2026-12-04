@@ -59,6 +59,7 @@ model User {
   attempts            Attempt[]
   callbacks           Callback[]
   reservedLeads       Lead[]               @relation("LeadReservation")
+  assignedLeads       Lead[]               @relation("LeadAssignment")
   sessions            AuthSession[]
   passwordResetTokens PasswordResetToken[]
   imports             ImportBatch[]
@@ -256,47 +257,51 @@ model DailyMetric {
 }
 
 model Lead {
-  id             String         @id @default(cuid())
-  clientId       String
-  campaignId     String
-  storeId        String
-  name           String
-  phone          String
-  action         String?
-  actionDate     DateTime?
-  vehicle        String?
-  origin         String
-  reason         String?
-  audit          String?
-  auditSummary   String?
-  auditNotes     String?
-  sellerOption   String?
-  status         LeadStatus     @default(PENDING)
-  attempts       Int            @default(0)
-  lastContact    DateTime?
-  invalidPhone   Boolean        @default(false)
-  reservedById   String?
-  reservedAt     DateTime?
-  reservedUntil  DateTime?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  client         Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  campaign       Campaign       @relation(fields: [campaignId, storeId, clientId], references: [id, storeId, clientId], onDelete: Cascade)
-  store          Store          @relation(fields: [storeId, clientId], references: [id, clientId], onDelete: Restrict)
-  calls          Call[]
-  attemptRecords Attempt[]
-  reservedBy     User?          @relation("LeadReservation", fields: [reservedById], references: [id], onDelete: SetNull)
-  callback       Callback?
-  appointment    Appointment?
-  qualification  Qualification?
-  audits         Audit[]
-  importBatchId  String?
-  importRow      Int?
-  importBatch    ImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  id                  String         @id @default(cuid())
+  clientId            String
+  campaignId          String
+  storeId             String
+  name                String
+  phone               String
+  action              String?
+  actionDate          DateTime?
+  vehicle             String?
+  origin              String
+  reason              String?
+  audit               String?
+  auditSummary        String?
+  auditNotes          String?
+  sellerOption        String?
+  status              LeadStatus     @default(PENDING)
+  attempts            Int            @default(0)
+  lastContact         DateTime?
+  invalidPhone        Boolean        @default(false)
+  reservedById        String?
+  reservedAt          DateTime?
+  reservedUntil       DateTime?
+  assignedSdrId       String?
+  assignmentExpiresAt DateTime?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+  client              Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  campaign            Campaign       @relation(fields: [campaignId, storeId, clientId], references: [id, storeId, clientId], onDelete: Cascade)
+  store               Store          @relation(fields: [storeId, clientId], references: [id, clientId], onDelete: Restrict)
+  calls               Call[]
+  attemptRecords      Attempt[]
+  reservedBy          User?          @relation("LeadReservation", fields: [reservedById], references: [id], onDelete: SetNull)
+  assignedSdr         User?          @relation("LeadAssignment", fields: [assignedSdrId], references: [id], onDelete: SetNull)
+  callback            Callback?
+  appointment         Appointment?
+  qualification       Qualification?
+  audits              Audit[]
+  importBatchId       String?
+  importRow           Int?
+  importBatch         ImportBatch?   @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
 
   @@index([campaignId, phone])
   @@index([campaignId, status, reservedUntil, createdAt])
   @@index([reservedById, reservedUntil])
+  @@index([assignedSdrId, assignmentExpiresAt])
   @@index([clientId, storeId])
   @@index([importBatchId])
 }

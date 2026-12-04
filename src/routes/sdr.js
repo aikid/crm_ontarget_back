@@ -106,13 +106,24 @@ router.get("/queue/summary", async (request, response) => {
     invalidPhone: false,
     attempts: { lt: 3 },
   };
+  const assignmentAvailable = {
+    OR: [
+      { assignedSdrId: null },
+      { assignmentExpiresAt: null },
+      { assignmentExpiresAt: { lte: now } },
+      { assignedSdrId: request.auth.user.id, assignmentExpiresAt: { gt: now } },
+    ],
+  };
   const [total, remaining, available, reserved] = await Promise.all([
     prisma.lead.count({ where: { campaignId } }),
     prisma.lead.count({ where: eligible }),
     prisma.lead.count({
       where: {
-        ...eligible,
-        OR: [{ reservedUntil: null }, { reservedUntil: { lte: now } }],
+        AND: [
+          eligible,
+          { OR: [{ reservedUntil: null }, { reservedUntil: { lte: now } }] },
+          assignmentAvailable,
+        ],
       },
     }),
     prisma.lead.count({

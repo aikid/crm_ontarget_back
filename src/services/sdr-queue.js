@@ -11,6 +11,45 @@ async function lockUser(tx, userId) {
   await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`);
 }
 
+async function reserveNextCandidate(tx, userId, campaignId, now) {
+  const candidates = await tx.$queryRaw(Prisma.sql`
+    SELECT lead."id", lead."assignedSdrId", lead."assignmentExpiresAt"
+    FROM "Lead" lead
+    WHERE lead."campaignId" = ${campaignId}
+      AND lead."status" = 'PENDING'
+      AND lead."invalidPhone" = false
+      AND lead."attempts" < 3
+      AND (lead."reservedUntil" IS NULL OR lead."reservedUntil" <= ${now})
+      AND (
+        lead."assignedSdrId" IS NULL
+        OR lead."assignmentExpiresAt" IS NULL
+        OR lead."assignmentExpiresAt" <= ${now}
+        OR lead."assignedSdrId" = ${userId}
+      )
+    ORDER BY lead."createdAt" ASC, lead."id" ASC
+    FOR UPDATE SKIP LOCKED
+    LIMIT 1
+  `);
+
+  if (!candidates.length) return null;
+  const candidate = candidates[0];
+  const hasActiveAssignment = candidate.assignedSdrId
+    && candidate.assignmentExpiresAt
+    && candidate.assignmentExpiresAt > now;
+  const clearStaleAssignment = !hasActiveAssignment
+    && (candidate.assignedSdrId || candidate.assignmentExpiresAt);
+
+  return tx.lead.update({
+    where: { id: candidate.id },
+    data: {
+      reservedById: userId,
+      reservedAt: now,
+      reservedUntil: reservationWindow(now),
+      ...(clearStaleAssignment ? { assignedSdrId: null, assignmentExpiresAt: null } : {}),
+    },
+  });
+}
+
 async function claimNextLead(prisma, userId, campaignId) {
   return prisma.$transaction(async (tx) => {
     await lockUser(tx, userId);
@@ -27,24 +66,9 @@ async function claimNextLead(prisma, userId, campaignId) {
       return current;
     }
 
-    const candidates = await tx.$queryRaw(Prisma.sql`
-      SELECT lead."id"
-      FROM "Lead" lead
-      WHERE lead."campaignId" = ${campaignId}
-        AND lead."status" = 'PENDING'
-        AND lead."invalidPhone" = false
-        AND lead."attempts" < 3
-        AND (lead."reservedUntil" IS NULL OR lead."reservedUntil" <= ${now})
-      ORDER BY lead."createdAt" ASC, lead."id" ASC
-      FOR UPDATE SKIP LOCKED
-      LIMIT 1
-    `);
-
-    if (!candidates.length) throw new HttpError(404, "Não há leads disponíveis na fila.");
-    return tx.lead.update({
-      where: { id: candidates[0].id },
-      data: { reservedById: userId, reservedAt: now, reservedUntil: reservationWindow(now) },
-    });
+    const reserved = await reserveNextCandidate(tx, userId, campaignId, now);
+    if (!reserved) throw new HttpError(404, "Não há leads disponíveis na fila.");
+    return reserved;
   });
 }
 
@@ -88,26 +112,9 @@ async function switchCampaignReservation(prisma, userId, campaignId) {
     });
     if (current) return current;
 
-    const candidates = await tx.$queryRaw(Prisma.sql`
-      SELECT lead."id"
-      FROM "Lead" lead
-      WHERE lead."campaignId" = ${campaignId}
-        AND lead."status" = 'PENDING'
-        AND lead."invalidPhone" = false
-        AND lead."attempts" < 3
-        AND (lead."reservedUntil" IS NULL OR lead."reservedUntil" <= ${now})
-      ORDER BY lead."createdAt" ASC, lead."id" ASC
-      FOR UPDATE SKIP LOCKED
-      LIMIT 1
-    `);
-
     // Nao lanca dentro da transacao: assim a liberacao anterior e confirmada
     // mesmo quando a campanha de destino esta sem leads disponiveis.
-    if (!candidates.length) return null;
-    return tx.lead.update({
-      where: { id: candidates[0].id },
-      data: { reservedById: userId, reservedAt: now, reservedUntil: reservationWindow(now) },
-    });
+    return reserveNextCandidate(tx, userId, campaignId, now);
   });
 }
 

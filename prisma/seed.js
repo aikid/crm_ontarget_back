@@ -8,7 +8,7 @@ const leadStatus = {
   scheduled: "CONTACTED",
   qualified: "QUALIFIED",
   callback: "CALLBACK",
-  no_answer: "EXHAUSTED",
+  no_answer: "LIMBO",
   no_interest: "REFUSED",
   invalid: "INVALID_NUMBER",
 };
