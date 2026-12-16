@@ -164,6 +164,7 @@ module.exports = {
   claimCallback,
   claimNextLead,
   releaseReservation,
+  reservationWindow,
   renewReservation,
   switchCampaignReservation,
 };

@@ -176,6 +176,8 @@ A fila usa PostgreSQL com `FOR UPDATE SKIP LOCKED`. Cada lead fica reservado por
 
 Retornos são atribuídos ao SDR que os registrou e ficam fora da fila automática. Após `NO_ANSWER` ou `VOICEMAIL`, o lead permanece visível somente para o mesmo SDR por três dias. Outra tentativa sem contato antes do vencimento acrescenta mais três dias ao prazo vigente; depois do vencimento, o lead volta automaticamente à fila geral. Na terceira tentativa sem contato, o status passa a `LIMBO` e o lead não retorna à fila.
 
+Nas duas primeiras ocorrências de `VOICEMAIL`, a API renova a reserva operacional do próprio lead e o devolve na resposta do desfecho. Assim, a interface mantém o mesmo atendimento sem consultar novamente a fila. Na terceira ocorrência, a reserva é encerrada normalmente para o próximo lead ser carregado.
+
 ### Dashboard e consulta operacional
 
 Somente Gestores podem acessar os endpoints operacionais globais. Os indicadores são calculados a partir das tentativas persistidas, sem depender do provedor de telefonia ou dos dados demonstrativos do frontend.

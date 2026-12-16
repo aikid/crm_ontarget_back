@@ -126,6 +126,7 @@ Credenciais SIP já apareceram em uma conversa de desenvolvimento. Elas devem se
 
 - Ao trocar de campanha na operação SDR: liberar o lead anterior e reservar/carregar o lead da campanha atual.
 - A reserva operacional de 15 minutos e a atribuição do lead são estados distintos. Após `NO_ANSWER` ou `VOICEMAIL`, o lead fica exclusivo para o SDR por três dias; uma nova tentativa sem contato soma mais três dias. Vencido o prazo, volta à fila geral. A terceira tentativa sem contato envia o lead para `LIMBO` definitivamente.
+- Ao registrar `VOICEMAIL` na primeira ou segunda tentativa, preservar a reserva operacional do mesmo lead para que o SDR possa ligar novamente sem recarregar a fila. Somente a terceira tentativa libera o lead atual, envia-o para `LIMBO` e permite carregar o próximo.
 - Campos de veículo de interesse e observações dependem do desfecho; não devem aparecer indiscriminadamente. Em “Retornar”, o campo essencial é data/hora. “Sem interesse” e “Limbo” não devem exigir veículo.
 - A criação de campanha não precisa oferecer status inativo; desativação faz sentido na edição. Campanhas inativas não aparecem aos SDRs.
 - Excluir o campo vendedor do cadastro de campanha não remove vínculos de vendedor existentes; o vínculo é tratado em fluxo próprio.

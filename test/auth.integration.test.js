@@ -766,6 +766,7 @@ test("caixa postal limita três tentativas, retorno sai da fila e agendado vira 
       const saved = await outcome.json();
       assert.equal(saved.attempts, sequence);
       assert.equal(saved.statusCode, sequence === 3 ? "LIMBO" : "PENDING");
+      assert.equal(Boolean(saved.reservation), sequence < 3);
     }
 
     const limboLead = await prisma.lead.findUnique({ where: { id: exhaustedLead.id } });
