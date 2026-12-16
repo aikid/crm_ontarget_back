@@ -178,6 +178,8 @@ Retornos são atribuídos ao SDR que os registrou e ficam fora da fila automáti
 
 Nas duas primeiras ocorrências de `VOICEMAIL`, a API renova a reserva operacional do próprio lead e o devolve na resposta do desfecho. Assim, a interface mantém o mesmo atendimento sem consultar novamente a fila. Na terceira ocorrência, a reserva é encerrada normalmente para o próximo lead ser carregado.
 
+Quando o payload contém `callId`, o registro do desfecho é idempotente por chamada: a primeira gravação responde HTTP 201; a repetição do mesmo resultado para a mesma chamada responde HTTP 200 e devolve o lead atual sem criar outra tentativa. Um resultado diferente para uma chamada já registrada responde HTTP 409.
+
 ### Dashboard e consulta operacional
 
 Somente Gestores podem acessar os endpoints operacionais globais. Os indicadores são calculados a partir das tentativas persistidas, sem depender do provedor de telefonia ou dos dados demonstrativos do frontend.

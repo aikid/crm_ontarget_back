@@ -103,10 +103,24 @@ router.post("/:leadId/outcomes", requireRole("SDR"), requireCsrf, async (request
     if (callbackAt <= new Date()) throw new HttpError(400, "O retorno deve ser agendado para uma data futura.");
   }
 
-  await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Lead" WHERE "id" = ${leadId} FOR UPDATE`);
     const lead = await tx.lead.findUnique({ where: { id: leadId } });
     if (!lead) throw new HttpError(404, "Lead não encontrado.");
+
+    const call = request.body.callId
+      ? await tx.call.findFirst({
+          where: { id: request.body.callId, leadId, sdrId: request.auth.user.id },
+          include: { attempt: true },
+        })
+      : null;
+
+    if (call?.attempt) {
+      if (call.attempt.outcome !== outcome) {
+        throw new HttpError(409, "Esta ligação já possui outro resultado registrado.");
+      }
+      return { replayed: true };
+    }
 
     const now = new Date();
     if (lead.reservedById !== request.auth.user.id || !lead.reservedUntil || lead.reservedUntil <= now) {
@@ -180,9 +194,9 @@ router.post("/:leadId/outcomes", requireRole("SDR"), requireCsrf, async (request
       });
     }
 
-    if (request.body.callId) {
-      await tx.call.updateMany({
-        where: { id: request.body.callId, leadId, sdrId: request.auth.user.id, attemptId: null },
+    if (call) {
+      await tx.call.update({
+        where: { id: call.id },
         data: {
           attemptId: attempt.id,
           result: legacyCallResult[outcome],
@@ -192,9 +206,11 @@ router.post("/:leadId/outcomes", requireRole("SDR"), requireCsrf, async (request
         },
       });
     }
+
+    return { replayed: false };
   });
 
-  response.status(201).json(serializeLead(await findLead(leadId)));
+  response.status(result.replayed ? 200 : 201).json(serializeLead(await findLead(leadId)));
 });
 
 module.exports = router;

@@ -673,7 +673,18 @@ test("reserva um único lead sob concorrência e exige o SDR proprietário", asy
     assert.equal(updated.attempts, 1);
     assert.equal(updated.statusCode, "PENDING");
     assert.equal(updated.reservation, null);
-    assert.ok((await prisma.call.findUnique({ where: { id: linkedCall.id } })).attemptId);
+    const linkedAttemptId = (await prisma.call.findUnique({ where: { id: linkedCall.id } })).attemptId;
+    assert.ok(linkedAttemptId);
+
+    const repeatedOutcome = await request(`/api/leads/${claimed.id}/outcomes`, {
+      method: "POST",
+      headers: { Cookie: winner.cookie, "X-CSRF-Token": winner.body.csrfToken },
+      body: JSON.stringify({ outcome: "NO_ANSWER", notes: "Sem resposta", callId: linkedCall.id }),
+    });
+    assert.equal(repeatedOutcome.status, 200);
+    assert.equal((await repeatedOutcome.json()).attempts, 1);
+    assert.equal(await prisma.attempt.count({ where: { leadId: claimed.id } }), 1);
+    assert.equal((await prisma.call.findUnique({ where: { id: linkedCall.id } })).attemptId, linkedAttemptId);
 
     const assignedLead = await prisma.lead.findUnique({ where: { id: claimed.id } });
     assert.equal(assignedLead.assignedSdrId, winner.body.user.id);
