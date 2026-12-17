@@ -82,6 +82,7 @@ router.get("/recordings", async (request, response) => {
       status: "STORED_LOCAL",
       deletedAt: null,
       audit: { is: null },
+      call: { is: { origin: "LEAD", leadId: { not: null } } },
       OR: [{ retentionDeleteAfter: null }, { retentionDeleteAfter: { gt: now } }],
     },
     include: {

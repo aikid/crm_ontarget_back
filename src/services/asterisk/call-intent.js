@@ -11,22 +11,25 @@ function validateIdempotencyKey(value) {
   return key;
 }
 
-function sameIntent(call, leadId, destinationE164) {
-  return call.leadId === leadId && call.destinationE164 === destinationE164;
+function sameIntent(call, leadId, destinationE164, origin) {
+  return call.leadId === leadId && call.destinationE164 === destinationE164 && (call.origin || "LEAD") === origin;
 }
 
 async function findByIdempotency(prisma, sdrId, idempotencyKey) {
   return prisma.call.findFirst({ where: { sdrId, idempotencyKey } });
 }
 
-async function createCallIntent(prisma, { leadId, sdrId, destination, idempotencyKey, now = new Date() }) {
+async function createCallIntent(prisma, { leadId = null, sdrId, destination, idempotencyKey, origin = "LEAD", now = new Date() }) {
+  if (!["LEAD", "DIALER"].includes(origin) || (origin === "LEAD") !== Boolean(leadId)) {
+    throw new HttpError(400, "Origem da chamada incompatível com o vínculo do lead.");
+  }
   const key = validateIdempotencyKey(idempotencyKey);
   const destinationE164 = normalizeBrazilianDestination(destination);
   const destinationMasked = maskDestination(destinationE164);
 
   const existing = await findByIdempotency(prisma, sdrId, key);
   if (existing) {
-    if (!sameIntent(existing, leadId, destinationE164)) {
+    if (!sameIntent(existing, leadId, destinationE164, origin)) {
       throw new HttpError(409, "Idempotency-Key reutilizada para outra chamada.");
     }
     return { call: existing, reused: true };
@@ -48,6 +51,7 @@ async function createCallIntent(prisma, { leadId, sdrId, destination, idempotenc
         data: {
           leadId,
           sdrId,
+          origin,
           provider: "asterisk",
           idempotencyKey: key,
           status: "READY",
@@ -61,7 +65,9 @@ async function createCallIntent(prisma, { leadId, sdrId, destination, idempotenc
               status: "READY",
               source: "CRM",
               occurredAt: now,
-              payload: { reason: "call_intent_created" },
+              payload: origin === "DIALER"
+                ? { reason: "dialer_call_intent_created", label: "Outros - Discador" }
+                : { reason: "call_intent_created" },
             },
           },
         },
@@ -72,7 +78,7 @@ async function createCallIntent(prisma, { leadId, sdrId, destination, idempotenc
     // As constraints do banco resolvem a corrida entre requisições concorrentes.
     if (error?.code === "P2002") {
       const concurrent = await findByIdempotency(prisma, sdrId, key);
-      if (concurrent && sameIntent(concurrent, leadId, destinationE164)) {
+      if (concurrent && sameIntent(concurrent, leadId, destinationE164, origin)) {
         return { call: concurrent, reused: true };
       }
       throw new HttpError(409, "Já existe uma chamada ativa ou uma chave idempotente conflitante.");

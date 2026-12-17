@@ -150,6 +150,11 @@ enum CallStatus {
   REJECTED
 }
 
+enum CallOrigin {
+  LEAD
+  DIALER
+}
+
 enum CallRecordingStatus {
   PENDING
   RECORDING
@@ -365,13 +370,14 @@ model ImportError {
 
 model Call {
   id                 String         @id @default(cuid())
-  leadId             String
+  leadId             String?
   sdrId              String?
   attemptId          String?        @unique
   provider           String         @default("asterisk")
   providerSid        String?
   idempotencyKey     String?
   status             CallStatus     @default(READY)
+  origin             CallOrigin     @default(LEAD)
   destinationE164    String?
   destinationMasked  String?
   result             String?
@@ -393,7 +399,7 @@ model Call {
   endedAt            DateTime?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
-  lead               Lead           @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  lead               Lead?          @relation(fields: [leadId], references: [id], onDelete: Cascade)
   sdr                User?          @relation(fields: [sdrId], references: [id])
   attempt            Attempt?       @relation(fields: [attemptId], references: [id], onDelete: SetNull)
   events             CallEvent[]

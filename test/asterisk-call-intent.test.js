@@ -89,3 +89,32 @@ test("rejeita reaproveitamento da chave com outro lead", async () => {
     /reutilizada para outra chamada/,
   );
 });
+
+test("cria chamada avulsa do discador sem lead e com identificação própria", async () => {
+  const prisma = fakePrisma();
+  const result = await createCallIntent(prisma, {
+    sdrId: "sdr-1",
+    destination: "(11) 99999-1234",
+    idempotencyKey: "dialer-12345678",
+    origin: "DIALER",
+  });
+
+  assert.equal(result.call.leadId, null);
+  assert.equal(result.call.origin, "DIALER");
+  assert.equal(result.call.destinationE164, "5511999991234");
+  assert.equal(result.call.events[0].payload.label, "Outros - Discador");
+});
+
+test("impede misturar origem do discador com vínculo de lead", async () => {
+  const prisma = fakePrisma();
+  await assert.rejects(
+    createCallIntent(prisma, {
+      leadId: "lead-1",
+      sdrId: "sdr-1",
+      destination: "11999991234",
+      idempotencyKey: "dialer-invalid-123",
+      origin: "DIALER",
+    }),
+    /Origem da chamada incompatível/,
+  );
+});

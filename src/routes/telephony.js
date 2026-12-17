@@ -1,4 +1,5 @@
 const express = require("express");
+const { z } = require("zod");
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 const env = require("../config/env");
@@ -16,6 +17,7 @@ const { AriClient, AriRequestError } = require("../services/asterisk/ari-client"
 
 const router = express.Router();
 const ariClient = new AriClient();
+const dialerCallSchema = z.object({ phone: z.string().trim().min(10).max(24) });
 
 async function ownedCall(request, callId) {
   const call = await prisma.call.findFirst({
@@ -44,6 +46,8 @@ function publicAsteriskCall(call) {
   return {
     id: call.id,
     leadId: call.leadId,
+    origin: (call.origin || "LEAD").toLowerCase(),
+    label: call.origin === "DIALER" ? "Outros - Discador" : null,
     status: call.status.toLowerCase(),
     technicalStatus: call.status,
     destinationMasked: call.destinationMasked,
@@ -66,6 +70,27 @@ router.get("/asterisk/session", requireAuth, requireRole("SDR"), async (request,
   }
   response.setHeader("Cache-Control", "no-store, private");
   response.json(session);
+});
+
+router.post("/asterisk/dialer/calls", requireAuth, requireRole("SDR"), requireCsrf, async (request, response) => {
+  const health = asteriskRuntime.snapshot();
+  if (!health.enabled || !health.configured || !health.connected) {
+    throw new HttpError(503, "A telefonia Asterisk está indisponível no momento.");
+  }
+  const { phone } = dialerCallSchema.parse(request.body);
+  const { call, reused } = await createCallIntent(prisma, {
+    sdrId: request.auth.user.id,
+    destination: phone,
+    idempotencyKey: request.get("Idempotency-Key"),
+    origin: "DIALER",
+  });
+  asteriskCallEngine.trackActiveCall();
+  const fullCall = await prisma.call.findUnique({ where: { id: call.id }, include: { recording: true } });
+  response.status(reused ? 200 : 202).json({
+    ...publicAsteriskCall(fullCall),
+    reused,
+    nextStep: `O navegador deve chamar a extensão SIP ${env.asterisk.internalExtension}.`,
+  });
 });
 
 router.post("/asterisk/calls", requireAuth, requireRole("SDR"), requireCsrf, async (request, response) => {

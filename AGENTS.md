@@ -62,6 +62,7 @@ O código atual em `src/routes/sellers.js` ainda sintetiza `Store` como vendedor
 - Operações concorrentes da fila e do pool SIP devem continuar atômicas.
 - O salvamento de desfecho com `callId` é idempotente. A mesma chamada só pode gerar uma tentativa; uma repetição do mesmo resultado devolve o estado atual e um resultado diferente deve responder conflito.
 - Na primeira e segunda `VOICEMAIL`, preserve a reserva do lead para o mesmo SDR. Na terceira, envie o lead para `LIMBO`, encerre a exclusividade e permita avançar a fila.
+- Chamadas avulsas do menu Discador usam `Call.origin = DIALER` e `leadId = null`. Elas registram eventos técnicos, mas nunca criam tentativa, não alteram fila/reserva e não entram na auditoria de leads. Preserve o rótulo `Outros - Discador`.
 
 ## Convenções de implementação
 

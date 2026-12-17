@@ -369,3 +369,9 @@ Checklist 3CX:
 ## Observação sobre os mocks
 
 O seed replica as entidades e os totais do protótipo comercial. A tela de Operação SDR já usa a API real; dashboard e parte do Portal do Cliente ainda usam dados demonstrativos e serão migrados nas etapas seguintes.
+
+## Discador avulso do SDR
+
+`POST /api/telephony/asterisk/dialer/calls` cria uma chamada Asterisk sem lead, campanha ou tentativa. A rota é exclusiva de `SDR`, exige sessão, CSRF e `Idempotency-Key`, e recebe `{ "phone": "DDD + número" }`. O destino é normalizado no backend.
+
+Essas chamadas usam `Call.origin = DIALER`, têm `leadId` nulo e registram os mesmos eventos técnicos das demais chamadas. Para relatórios/logs, o rótulo público é `Outros - Discador`. Gravações avulsas não entram na fila de auditoria de leads.

@@ -118,6 +118,8 @@ Credenciais SIP já apareceram em uma conversa de desenvolvimento. Elas devem se
 - A OverTele exige originação no formato `0 + DDD + número`. O banco continua armazenando o destino canônico em E.164 (`55 + DDD + número`), e `call-engine.js` converte somente ao montar o endpoint PJSIP.
 - O destino da chamada vem do lead reservado no servidor, nunca do navegador.
 - `POST /api/telephony/asterisk/calls` exige `Idempotency-Key`.
+- O discador avulso usa `POST /api/telephony/asterisk/dialer/calls`, é exclusivo de `SDR` e não aceita `leadId`: recebe somente o telefone com DDD. A chamada fica com `Call.origin = DIALER`, `leadId = null`, não cria tentativa e deve ser identificada como `Outros - Discador`.
+- Ligações do discador registram `CallEvent` normalmente, mas ficam fora da integração de auditoria de leads.
 - O botão de encerrar deve ficar indisponível ao SDR antes de a chamada ser atendida, quando o estado técnico permitir essa distinção.
 - Os campos de desfecho devem ser liberados quando a chamada terminar. Não manter contador artificial de 10 segundos após o término.
 - Se o provedor distinguir de forma confiável caixa postal de simples não atendimento, a interface pode apresentar somente “Caixa Postal”. Sem esse sinal confiável, não tratar automaticamente todo `NO_ANSWER` como `VOICEMAIL`.
@@ -172,7 +174,7 @@ Use origens exatas e nunca `*` porque as requisições incluem cookies.
 7. A suíte de integração ainda não é hermética: quando executada integralmente contra o banco local persistente, pode falhar por rate limit HTTP 429 entre logins e por fixtures antigas incompatíveis com a hierarquia atual. Execute primeiro o teste relacionado isoladamente e não reduza a proteção de produção para acomodar testes.
 8. O monitoramento ampliado solicitado para executar verificações do sistema por volta das 8h e enviar alerta por e-mail ainda não foi implementado. O `/health` atual cobre configuração básica e Asterisk, mas não simula os principais fluxos autenticados.
 
-## 11. Estado verificado em 16/12/2026
+## 11. Estado verificado em 17/12/2026
 
 - `master` estava limpo, sincronizado com `origin/master` e com as migrações versionadas.
 - A regra de exclusividade do lead por três dias e a terceira caixa postal em `LIMBO` está implementada em `lead-assignment.js`, `sdr-queue.js` e `routes/leads.js`.
@@ -180,6 +182,7 @@ Use origens exatas e nunca `*` porque as requisições incluem cookies.
 - A listagem de vendedores ainda mantém `publicLegacySeller` em `routes/sellers.js`; portanto, a dívida da seção 5 continua vigente.
 - Não existe rotina de alerta diário por e-mail além do endpoint `/health`.
 - Os últimos testes do frontend relacionados a esta integração passaram em lint e build/test.
+- O modelo `Call` permite `leadId` nulo exclusivamente para chamadas `origin = DIALER`; a migração `20261217120000_add_sdr_dialer` precisa ser aplicada antes do backend novo receber tráfego.
 
 ## 12. Validação antes de entregar
 

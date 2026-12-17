@@ -120,6 +120,16 @@ test("rejeita credenciais inválidas e não expõe o hash da senha", async () =>
   assert.ok(body.csrfToken);
 });
 
+test("impede gestor de usar o discador avulso exclusivo do SDR", async () => {
+  const manager = await login("carlos@ontarget.com.br");
+  const response = await request("/api/telephony/asterisk/dialer/calls", {
+    method: "POST",
+    headers: { Cookie: manager.cookie, "X-CSRF-Token": manager.body.csrfToken, "Idempotency-Key": "dialer-role-test" },
+    body: JSON.stringify({ phone: "11999991234" }),
+  });
+  assert.equal(response.status, 403);
+});
+
 test("recupera a senha sem revelar se o e-mail está cadastrado e invalida o link após o uso", async () => {
   const user = await prisma.user.findUnique({ where: { email: "ana@ontarget.com.br" } });
   const originalPasswordHash = user.passwordHash;
