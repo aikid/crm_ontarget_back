@@ -60,6 +60,8 @@ O código atual em `src/routes/sellers.js` ainda sintetiza `Store` como vendedor
 - A associação do vendedor é `User.clientId`; `storeId` é opcional e não transforma loja em vendedor.
 - Prefira desativação lógica para entidades com histórico operacional. Exclusão física só deve existir quando as relações e a regra de produto permitirem, com erro claro em caso de bloqueio.
 - Operações concorrentes da fila e do pool SIP devem continuar atômicas.
+- O salvamento de desfecho com `callId` é idempotente. A mesma chamada só pode gerar uma tentativa; uma repetição do mesmo resultado devolve o estado atual e um resultado diferente deve responder conflito.
+- Na primeira e segunda `VOICEMAIL`, preserve a reserva do lead para o mesmo SDR. Na terceira, envie o lead para `LIMBO`, encerre a exclusividade e permita avançar a fila.
 
 ## Convenções de implementação
 

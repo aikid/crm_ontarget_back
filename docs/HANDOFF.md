@@ -1,6 +1,6 @@
 # Handoff técnico — backend SysOn/OnTarget
 
-Atualizado em 26/11/2026.
+Atualizado e conferido com o código em 16/12/2026.
 
 ## 1. Objetivo do produto
 
@@ -169,9 +169,19 @@ Use origens exatas e nunca `*` porque as requisições incluem cookies.
 4. Manter o Neon/fornecedor de PostgreSQL com cota disponível; quando a cota estoura, Prisma falha em qualquer consulta, inclusive varredura de chamadas.
 5. Remover 3CX somente após validar Asterisk ponta a ponta em produção.
 6. Revisar periodicamente retenção e acesso às gravações; apenas gestor pode ouvi-las.
-7. Baseline local de 26/11/2026: `npm test` executou 77 testes, com 73 aprovados e 4 reprovados. As quatro falhas ocorreram em `test/auth.integration.test.js` porque o rate limiter de login devolveu HTTP 429 entre casos da mesma suíte. Antes de tratar falhas funcionais nesses cenários, isole ou reinicialize o limitador em ambiente de teste sem reduzir a proteção de produção.
+7. A suíte de integração ainda não é hermética: quando executada integralmente contra o banco local persistente, pode falhar por rate limit HTTP 429 entre logins e por fixtures antigas incompatíveis com a hierarquia atual. Execute primeiro o teste relacionado isoladamente e não reduza a proteção de produção para acomodar testes.
+8. O monitoramento ampliado solicitado para executar verificações do sistema por volta das 8h e enviar alerta por e-mail ainda não foi implementado. O `/health` atual cobre configuração básica e Asterisk, mas não simula os principais fluxos autenticados.
 
-## 11. Validação antes de entregar
+## 11. Estado verificado em 16/12/2026
+
+- `master` estava limpo, sincronizado com `origin/master` e com as migrações versionadas.
+- A regra de exclusividade do lead por três dias e a terceira caixa postal em `LIMBO` está implementada em `lead-assignment.js`, `sdr-queue.js` e `routes/leads.js`.
+- O desfecho por `callId` está idempotente. O teste específico de repetição da mesma chamada passou isoladamente.
+- A listagem de vendedores ainda mantém `publicLegacySeller` em `routes/sellers.js`; portanto, a dívida da seção 5 continua vigente.
+- Não existe rotina de alerta diário por e-mail além do endpoint `/health`.
+- Os últimos testes do frontend relacionados a esta integração passaram em lint e build/test.
+
+## 12. Validação antes de entregar
 
 ```bash
 npm install
