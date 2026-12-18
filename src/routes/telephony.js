@@ -12,12 +12,27 @@ const callState = require("../services/telephony-state");
 const asteriskRuntime = require("../services/asterisk/runtime-state");
 const asteriskCallEngine = require("../services/asterisk/call-engine-instance");
 const { createCallIntent } = require("../services/asterisk/call-intent");
+const { saveDialerOutcome } = require("../services/asterisk/dialer-outcome");
 const { publicSipSession } = require("../services/asterisk/sip-accounts");
 const { AriClient, AriRequestError } = require("../services/asterisk/ari-client");
 
 const router = express.Router();
 const ariClient = new AriClient();
 const dialerCallSchema = z.object({ phone: z.string().trim().min(10).max(24) });
+const dialerOutcomeValues = ["VOICEMAIL", "CALLBACK", "ALREADY_BOUGHT", "NOT_QUALIFIED", "LIMBO", "FUTURE_INTEREST", "INVALID_NUMBER", "DIRECTED", "SCHEDULED"];
+const dialerOutcomeSchema = z.object({
+  outcome: z.enum(dialerOutcomeValues),
+  vehicle: z.string().trim().max(120).optional(),
+  notes: z.string().trim().max(2_000).optional(),
+  callbackAt: z.coerce.date().optional(),
+}).superRefine((data, context) => {
+  if (data.outcome === "CALLBACK" && !data.callbackAt) {
+    context.addIssue({ code: "custom", path: ["callbackAt"], message: "Informe a data e o horário do retorno." });
+  }
+  if (data.callbackAt && data.callbackAt <= new Date()) {
+    context.addIssue({ code: "custom", path: ["callbackAt"], message: "O retorno deve ser informado com uma data futura." });
+  }
+});
 
 async function ownedCall(request, callId) {
   const call = await prisma.call.findFirst({
@@ -91,6 +106,12 @@ router.post("/asterisk/dialer/calls", requireAuth, requireRole("SDR"), requireCs
     reused,
     nextStep: `O navegador deve chamar a extensão SIP ${env.asterisk.internalExtension}.`,
   });
+});
+
+router.post("/asterisk/dialer/calls/:callId/outcome", requireAuth, requireRole("SDR"), requireCsrf, async (request, response) => {
+  const data = dialerOutcomeSchema.parse(request.body);
+  const saved = await saveDialerOutcome(prisma, { callId: request.params.callId, sdrId: request.auth.user.id, data });
+  response.status(saved.replayed ? 200 : 201).json(saved.record);
 });
 
 router.post("/asterisk/calls", requireAuth, requireRole("SDR"), requireCsrf, async (request, response) => {

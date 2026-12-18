@@ -64,6 +64,7 @@ model User {
   passwordResetTokens PasswordResetToken[]
   imports             ImportBatch[]
   sipAccount          SipAccount?
+  dialerCallOutcomes  DialerCallOutcome[]  @relation("DialerCallOutcomes")
 
   @@index([clientId])
   @@index([storeId, clientId])
@@ -369,15 +370,15 @@ model ImportError {
 }
 
 model Call {
-  id                 String         @id @default(cuid())
+  id                 String             @id @default(cuid())
   leadId             String?
   sdrId              String?
-  attemptId          String?        @unique
-  provider           String         @default("asterisk")
+  attemptId          String?            @unique
+  provider           String             @default("asterisk")
   providerSid        String?
   idempotencyKey     String?
-  status             CallStatus     @default(READY)
-  origin             CallOrigin     @default(LEAD)
+  status             CallStatus         @default(READY)
+  origin             CallOrigin         @default(LEAD)
   destinationE164    String?
   destinationMasked  String?
   result             String?
@@ -391,25 +392,43 @@ model Call {
   ariBridgeId        String?
   durationSec        Int?
   recordingUrl       String?
-  requestedAt        DateTime       @default(now())
-  startedAt          DateTime       @default(now())
+  requestedAt        DateTime           @default(now())
+  startedAt          DateTime           @default(now())
   dialingAt          DateTime?
   ringingAt          DateTime?
   answeredAt         DateTime?
   endedAt            DateTime?
-  createdAt          DateTime       @default(now())
-  updatedAt          DateTime       @updatedAt
-  lead               Lead?          @relation(fields: [leadId], references: [id], onDelete: Cascade)
-  sdr                User?          @relation(fields: [sdrId], references: [id])
-  attempt            Attempt?       @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  lead               Lead?              @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  sdr                User?              @relation(fields: [sdrId], references: [id])
+  attempt            Attempt?           @relation(fields: [attemptId], references: [id], onDelete: SetNull)
   events             CallEvent[]
   recording          CallRecording?
   audits             Audit[]
+  dialerOutcome      DialerCallOutcome?
 
   @@unique([sdrId, idempotencyKey])
   @@index([leadId, startedAt])
   @@index([sdrId, startedAt])
   @@index([status, requestedAt])
+}
+
+model DialerCallOutcome {
+  id         String         @id @default(cuid())
+  callId     String         @unique
+  sdrId      String
+  outcome    AttemptOutcome
+  vehicle    String?
+  notes      String?
+  callbackAt DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  call       Call           @relation(fields: [callId], references: [id], onDelete: Cascade)
+  sdr        User           @relation("DialerCallOutcomes", fields: [sdrId], references: [id], onDelete: Restrict)
+
+  @@index([sdrId, createdAt])
+  @@index([outcome, createdAt])
 }
 
 model CallEvent {

@@ -120,6 +120,7 @@ Credenciais SIP já apareceram em uma conversa de desenvolvimento. Elas devem se
 - `POST /api/telephony/asterisk/calls` exige `Idempotency-Key`.
 - O discador avulso usa `POST /api/telephony/asterisk/dialer/calls`, é exclusivo de `SDR` e não aceita `leadId`: recebe somente o telefone com DDD. A chamada fica com `Call.origin = DIALER`, `leadId = null`, não cria tentativa e deve ser identificada como `Outros - Discador`.
 - Ligações do discador registram `CallEvent` normalmente, mas ficam fora da integração de auditoria de leads.
+- O desfecho manual do discador é persistido em `DialerCallOutcome` pelo endpoint `POST /api/telephony/asterisk/dialer/calls/:callId/outcome`. Ele reutiliza os nomes de resultado da operação, mas nunca cria `Attempt`, callback operacional ou mudança em lead/fila. O registro é único e idempotente por chamada.
 - O botão de encerrar deve ficar indisponível ao SDR antes de a chamada ser atendida, quando o estado técnico permitir essa distinção.
 - Os campos de desfecho devem ser liberados quando a chamada terminar. Não manter contador artificial de 10 segundos após o término.
 - Se o provedor distinguir de forma confiável caixa postal de simples não atendimento, a interface pode apresentar somente “Caixa Postal”. Sem esse sinal confiável, não tratar automaticamente todo `NO_ANSWER` como `VOICEMAIL`.
@@ -183,6 +184,7 @@ Use origens exatas e nunca `*` porque as requisições incluem cookies.
 - Não existe rotina de alerta diário por e-mail além do endpoint `/health`.
 - Os últimos testes do frontend relacionados a esta integração passaram em lint e build/test.
 - O modelo `Call` permite `leadId` nulo exclusivamente para chamadas `origin = DIALER`; a migração `20261217120000_add_sdr_dialer` precisa ser aplicada antes do backend novo receber tráfego.
+- A migration incremental `20261217150000_add_dialer_call_outcomes` cria `DialerCallOutcome`, tabela independente de tentativas para classificar cada chamada avulsa.
 
 ## 12. Validação antes de entregar
 

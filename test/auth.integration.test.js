@@ -128,6 +128,13 @@ test("impede gestor de usar o discador avulso exclusivo do SDR", async () => {
     body: JSON.stringify({ phone: "11999991234" }),
   });
   assert.equal(response.status, 403);
+
+  const outcome = await request("/api/telephony/asterisk/dialer/calls/call-inexistente/outcome", {
+    method: "POST",
+    headers: { Cookie: manager.cookie, "X-CSRF-Token": manager.body.csrfToken },
+    body: JSON.stringify({ outcome: "VOICEMAIL" }),
+  });
+  assert.equal(outcome.status, 403);
 });
 
 test("recupera a senha sem revelar se o e-mail está cadastrado e invalida o link após o uso", async () => {

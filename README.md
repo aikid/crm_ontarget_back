@@ -375,3 +375,5 @@ O seed replica as entidades e os totais do protótipo comercial. A tela de Opera
 `POST /api/telephony/asterisk/dialer/calls` cria uma chamada Asterisk sem lead, campanha ou tentativa. A rota é exclusiva de `SDR`, exige sessão, CSRF e `Idempotency-Key`, e recebe `{ "phone": "DDD + número" }`. O destino é normalizado no backend.
 
 Essas chamadas usam `Call.origin = DIALER`, têm `leadId` nulo e registram os mesmos eventos técnicos das demais chamadas. Para relatórios/logs, o rótulo público é `Outros - Discador`. Gravações avulsas não entram na fila de auditoria de leads.
+
+Depois do encerramento, `POST /api/telephony/asterisk/dialer/calls/:callId/outcome` registra um dos mesmos desfechos visuais da operação em `DialerCallOutcome`. Esse registro é separado de `Attempt`: não incrementa tentativas, não altera lead, fila, reserva ou campanha. Uma chamada aceita somente um desfecho e a repetição do mesmo valor é idempotente.
