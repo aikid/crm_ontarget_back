@@ -233,6 +233,8 @@ Filtros aceitos em `leads`: `page`, `pageSize`, `search`, `storeId`, `status`, `
 
 Resultados possíveis: `NO_ANSWER`, `INVALID_NUMBER`, `REFUSED`, `CONTACTED`, `QUALIFIED`, `NOT_QUALIFIED` e `CALLBACK`. Para `CALLBACK`, envie `callback.scheduledAt` com uma data futura.
 
+Para `SCHEDULED`, envie `appointment.date` no formato `AAAA-MM-DD`, `appointment.period` como `Manhã`, `Tarde` ou `Noite` e, opcionalmente, `appointment.seller`. Data e período são obrigatórios e o registro passa a alimentar o `Appointment` exibido no Portal do Cliente.
+
 O SDR é identificado exclusivamente pela sessão autenticada; valores de `sdrId` enviados pelo navegador são ignorados.
 
 ## Fundação Asterisk + OverTele
@@ -377,3 +379,5 @@ O seed replica as entidades e os totais do protótipo comercial. A tela de Opera
 Essas chamadas usam `Call.origin = DIALER`, têm `leadId` nulo e registram os mesmos eventos técnicos das demais chamadas. Para relatórios/logs, o rótulo público é `Outros - Discador`. Gravações avulsas não entram na fila de auditoria de leads.
 
 Depois do encerramento, `POST /api/telephony/asterisk/dialer/calls/:callId/outcome` registra um dos mesmos desfechos visuais da operação em `DialerCallOutcome`. Esse registro é separado de `Attempt`: não incrementa tentativas, não altera lead, fila, reserva ou campanha. Uma chamada aceita somente um desfecho e a repetição do mesmo valor é idempotente.
+
+Quando o resultado avulso for `SCHEDULED`, o payload também exige `appointment.date` e `appointment.period` e aceita `appointment.seller`. Esses dados ficam no próprio `DialerCallOutcome`; não é criado um `Appointment`, pois a chamada não possui lead.

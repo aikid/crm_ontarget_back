@@ -1,5 +1,6 @@
 const express = require("express");
 const { Prisma } = require("@prisma/client");
+const { z } = require("zod");
 const prisma = require("../lib/prisma");
 const { HttpError, required } = require("../lib/http-error");
 const { findLead, leadInclude } = require("../services/lead-query");
@@ -58,6 +59,21 @@ const legacyCallResult = {
 
 const outcomesWithVehicle = new Set(["FUTURE_INTEREST", "DIRECTED", "SCHEDULED"]);
 const outcomesWithNotes = new Set(["ALREADY_BOUGHT", "NOT_QUALIFIED", "LIMBO", "FUTURE_INTEREST", "DIRECTED", "SCHEDULED"]);
+const appointmentSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Informe uma data de agendamento válida."),
+  period: z.enum(["Manhã", "Tarde", "Noite"], { message: "Informe o período do agendamento." }),
+  seller: z.string().trim().max(120).optional(),
+});
+
+function appointmentDate(value) {
+  const date = new Date(`${value}T12:00:00-03:00`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new HttpError(400, "A data do agendamento é inválida.");
+  }
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  if (value < today) throw new HttpError(400, "O agendamento não pode ser registrado em uma data passada.");
+  return date;
+}
 
 function optionalNotes(value) {
   if (value === undefined || value === null || value === "") return null;
@@ -96,11 +112,16 @@ router.post("/:leadId/outcomes", requireRole("SDR"), requireCsrf, async (request
   await leadForAuth(request.auth, leadId);
 
   let callbackAt = null;
+  let appointment = null;
   if (outcome === "CALLBACK") {
     const rawDate = request.body.callback?.scheduledAt || request.body.callbackAt;
     callbackAt = new Date(required(rawDate, "callback.scheduledAt"));
     if (Number.isNaN(callbackAt.getTime())) throw new HttpError(400, "A data do retorno é inválida.");
     if (callbackAt <= new Date()) throw new HttpError(400, "O retorno deve ser agendado para uma data futura.");
+  }
+  if (outcome === "SCHEDULED") {
+    const parsed = appointmentSchema.parse(request.body.appointment);
+    appointment = { ...parsed, date: appointmentDate(parsed.date), seller: parsed.seller || null };
   }
 
   const result = await prisma.$transaction(async (tx) => {
@@ -191,6 +212,14 @@ router.post("/:leadId/outcomes", requireRole("SDR"), requireCsrf, async (request
         where: { leadId },
         create: { leadId, type: qualificationType, notes },
         update: { type: qualificationType, notes },
+      });
+    }
+
+    if (outcome === "SCHEDULED") {
+      await tx.appointment.upsert({
+        where: { leadId },
+        create: { leadId, date: appointment.date, period: appointment.period, seller: appointment.seller, notes },
+        update: { date: appointment.date, period: appointment.period, seller: appointment.seller, notes },
       });
     }
 

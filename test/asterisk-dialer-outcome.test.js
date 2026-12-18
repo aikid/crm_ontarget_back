@@ -68,6 +68,24 @@ test("repetição do mesmo desfecho é idempotente", async () => {
   assert.equal(replay.record.vehicle, "Modelo X");
 });
 
+test("registra os dados estruturados de agendamento no desfecho do discador", async () => {
+  const prisma = fakePrisma();
+  const appointmentDate = new Date("2027-01-15T15:00:00.000Z");
+  const saved = await saveDialerOutcome(prisma, {
+    callId: "call-1",
+    sdrId: "sdr-1",
+    data: {
+      outcome: "SCHEDULED",
+      appointment: { date: appointmentDate, period: "Tarde", seller: "Carlos Mendes" },
+    },
+  });
+
+  assert.equal(saved.record.appointmentDate, appointmentDate);
+  assert.equal(saved.record.appointmentPeriod, "Tarde");
+  assert.equal(saved.record.appointmentSeller, "Carlos Mendes");
+  assert.equal("attempt" in prisma, false);
+});
+
 test("rejeita resultado antes do encerramento e acesso por outro SDR", async () => {
   const active = fakePrisma({ status: "CONNECTED", endedAt: null });
   await assert.rejects(

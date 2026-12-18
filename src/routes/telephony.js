@@ -25,12 +25,23 @@ const dialerOutcomeSchema = z.object({
   vehicle: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(2_000).optional(),
   callbackAt: z.coerce.date().optional(),
+  appointment: z.object({
+    date: z.coerce.date(),
+    period: z.enum(["Manhã", "Tarde", "Noite"]),
+    seller: z.string().trim().max(120).optional(),
+  }).optional(),
 }).superRefine((data, context) => {
   if (data.outcome === "CALLBACK" && !data.callbackAt) {
     context.addIssue({ code: "custom", path: ["callbackAt"], message: "Informe a data e o horário do retorno." });
   }
   if (data.callbackAt && data.callbackAt <= new Date()) {
     context.addIssue({ code: "custom", path: ["callbackAt"], message: "O retorno deve ser informado com uma data futura." });
+  }
+  if (data.outcome === "SCHEDULED" && !data.appointment) {
+    context.addIssue({ code: "custom", path: ["appointment"], message: "Informe os dados do agendamento." });
+  }
+  if (data.appointment?.date && data.appointment.date < new Date(new Date().setHours(0, 0, 0, 0))) {
+    context.addIssue({ code: "custom", path: ["appointment", "date"], message: "O agendamento não pode ser registrado em uma data passada." });
   }
 });
 

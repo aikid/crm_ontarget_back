@@ -1,6 +1,6 @@
 # Handoff técnico — backend SysOn/OnTarget
 
-Atualizado e conferido com o código em 16/12/2026.
+Atualizado e conferido com o código em 18/12/2026.
 
 ## 1. Objetivo do produto
 
@@ -121,6 +121,7 @@ Credenciais SIP já apareceram em uma conversa de desenvolvimento. Elas devem se
 - O discador avulso usa `POST /api/telephony/asterisk/dialer/calls`, é exclusivo de `SDR` e não aceita `leadId`: recebe somente o telefone com DDD. A chamada fica com `Call.origin = DIALER`, `leadId = null`, não cria tentativa e deve ser identificada como `Outros - Discador`.
 - Ligações do discador registram `CallEvent` normalmente, mas ficam fora da integração de auditoria de leads.
 - O desfecho manual do discador é persistido em `DialerCallOutcome` pelo endpoint `POST /api/telephony/asterisk/dialer/calls/:callId/outcome`. Ele reutiliza os nomes de resultado da operação, mas nunca cria `Attempt`, callback operacional ou mudança em lead/fila. O registro é único e idempotente por chamada.
+- `SCHEDULED` exige data e período e aceita vendedor responsável opcional. Na operação SDR cria ou atualiza o `Appointment` do lead; no Discador os campos ficam exclusivamente em `DialerCallOutcome`, sem criar agendamento de lead.
 - O botão de encerrar deve ficar indisponível ao SDR antes de a chamada ser atendida, quando o estado técnico permitir essa distinção.
 - Os campos de desfecho devem ser liberados quando a chamada terminar. Não manter contador artificial de 10 segundos após o término.
 - Se o provedor distinguir de forma confiável caixa postal de simples não atendimento, a interface pode apresentar somente “Caixa Postal”. Sem esse sinal confiável, não tratar automaticamente todo `NO_ANSWER` como `VOICEMAIL`.

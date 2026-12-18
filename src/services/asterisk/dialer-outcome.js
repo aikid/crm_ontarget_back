@@ -30,6 +30,9 @@ async function saveDialerOutcome(prisma, { callId, sdrId, data }) {
           vehicle: VEHICLE_OUTCOMES.has(data.outcome) ? data.vehicle || null : null,
           notes: NOTES_OUTCOMES.has(data.outcome) ? data.notes || null : null,
           callbackAt: data.outcome === "CALLBACK" ? data.callbackAt : null,
+          appointmentDate: data.outcome === "SCHEDULED" ? data.appointment.date : null,
+          appointmentPeriod: data.outcome === "SCHEDULED" ? data.appointment.period : null,
+          appointmentSeller: data.outcome === "SCHEDULED" ? data.appointment.seller || null : null,
         },
       });
       await tx.call.update({ where: { id: call.id }, data: { result: data.outcome.toLowerCase(), detail: "Outros - Discador" } });

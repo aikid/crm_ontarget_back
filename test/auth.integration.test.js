@@ -827,8 +827,17 @@ test("caixa postal limita três tentativas, retorno sai da fila e agendado vira 
 
     const explicitClaim = await request(`/api/sdr/callbacks/${callbackLead.id}/claim`, { method: "POST", headers });
     assert.equal(explicitClaim.status, 200);
+    const appointmentDate = new Date(Date.now() + 30 * 24 * 60 * 60_000);
+    const appointmentDateValue = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(appointmentDate);
+    const appointmentDateLabel = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" }).format(appointmentDate);
     const scheduled = await request(`/api/leads/${callbackLead.id}/outcomes`, {
-      method: "POST", headers, body: JSON.stringify({ outcome: "SCHEDULED", vehicle: "T-Cross Comfortline" }),
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        outcome: "SCHEDULED",
+        vehicle: "T-Cross Comfortline",
+        appointment: { date: appointmentDateValue, period: "Tarde", seller: "Carlos Mendes" },
+      }),
     });
     assert.equal(scheduled.status, 201);
     const scheduledLead = await scheduled.json();
@@ -836,6 +845,12 @@ test("caixa postal limita três tentativas, retorno sai da fila e agendado vira 
     assert.equal(scheduledLead.statusCode, "SCHEDULED");
     assert.equal(scheduledLead.vehicle, "T-Cross Comfortline");
     assert.equal(scheduledLead.qualification.type, "Agendado");
+    assert.deepEqual(scheduledLead.appointment, {
+      date: appointmentDateLabel,
+      period: "Tarde",
+      seller: "Carlos Mendes",
+      notes: null,
+    });
   } finally {
     await cleanupQueueFixture(fixture);
     await cleanupTestSdrs(testSdr.user);

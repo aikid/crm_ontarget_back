@@ -415,17 +415,20 @@ model Call {
 }
 
 model DialerCallOutcome {
-  id         String         @id @default(cuid())
-  callId     String         @unique
-  sdrId      String
-  outcome    AttemptOutcome
-  vehicle    String?
-  notes      String?
-  callbackAt DateTime?
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
-  call       Call           @relation(fields: [callId], references: [id], onDelete: Cascade)
-  sdr        User           @relation("DialerCallOutcomes", fields: [sdrId], references: [id], onDelete: Restrict)
+  id                String         @id @default(cuid())
+  callId            String         @unique
+  sdrId             String
+  outcome           AttemptOutcome
+  vehicle           String?
+  notes             String?
+  callbackAt        DateTime?
+  appointmentDate   DateTime?
+  appointmentPeriod String?
+  appointmentSeller String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  call              Call           @relation(fields: [callId], references: [id], onDelete: Cascade)
+  sdr               User           @relation("DialerCallOutcomes", fields: [sdrId], references: [id], onDelete: Restrict)
 
   @@index([sdrId, createdAt])
   @@index([outcome, createdAt])
