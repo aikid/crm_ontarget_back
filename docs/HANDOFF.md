@@ -203,3 +203,7 @@ Para mudanças de dados, testar ainda:
 - ausência de segredos nas respostas e logs;
 - contrato consumido pelo frontend.
 
+
+### Validação de DDD
+
+O Discador aceita DDD e número com ou sem o DDI +55 e bloqueia DDDs inexistentes. A API verifica os códigos da Anatel na importação e antes das chamadas de leads e avulsas. Um número nacional de 10 ou 11 dígitos iniciado por 55 mantém o DDD 55. A validação não compara a região com a campanha nem verifica se a linha está ativa.

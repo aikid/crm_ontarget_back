@@ -118,3 +118,12 @@ test("impede misturar origem do discador com vínculo de lead", async () => {
     /Origem da chamada incompatível/,
   );
 });
+
+test("bloqueia DDD inexistente antes de acessar o banco em ambas as origens", async () => {
+  for (const origin of ["LEAD", "DIALER"]) {
+    await assert.rejects(createCallIntent({}, {
+      origin, leadId: origin === "LEAD" ? "lead" : null,
+      sdrId: "sdr", destination: "23999991234", idempotencyKey: "invalid-ddd",
+    }), { status: 400, message: /DDD inválido/ });
+  }
+});

@@ -1,4 +1,4 @@
-const { HttpError } = require("../../lib/http-error");
+const { normalizeBrazilianDestination } = require("../../lib/brazilian-phone");
 
 const TERMINAL_STATUSES = new Set([
   "ENDED",
@@ -16,15 +16,6 @@ const TRANSITIONS = {
   CONNECTED: new Set(["RECONCILING", "ENDED", "FAILED"]),
   RECONCILING: new Set(["DIALING", "RINGING", "CONNECTED", "ENDED", "FAILED", "CANCELED", "BUSY", "NO_ANSWER", "REJECTED"]),
 };
-
-function normalizeBrazilianDestination(value) {
-  let digits = String(value || "").replace(/\D/g, "");
-  if ((digits.length === 10 || digits.length === 11) && !digits.startsWith("55")) digits = `55${digits}`;
-  if (!/^55[1-9]\d(?:\d{8}|\d{9})$/.test(digits)) {
-    throw new HttpError(400, "Telefone deve conter DDD e número brasileiro válido.");
-  }
-  return digits;
-}
 
 function maskDestination(destination) {
   const value = String(destination || "");

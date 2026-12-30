@@ -1,3 +1,4 @@
+const { normalizeBrazilianDestination } = require("../lib/brazilian-phone");
 const path = require("node:path");
 const { parse } = require("csv-parse/sync");
 const ExcelJS = require("exceljs");
@@ -119,16 +120,7 @@ async function parseLeadFile(file) {
 }
 
 function normalizePhone(value) {
-  const raw = String(value || "").trim();
-  const digits = raw.replace(/\D/g, "");
-  let normalized;
-  if (raw.startsWith("+") && /^\+[1-9]\d{7,14}$/.test(`+${digits}`)) normalized = `+${digits}`;
-  else if (/^\d{10,11}$/.test(digits)) normalized = `+55${digits}`;
-  else if (/^55\d{10,11}$/.test(digits)) normalized = `+${digits}`;
-  if (!normalized || !/^\+[1-9]\d{7,14}$/.test(normalized)) {
-    throw new Error("Telefone inválido. Use DDD + número, por exemplo (61) 99999-8877.");
-  }
-  return normalized;
+  return "+" + normalizeBrazilianDestination(value);
 }
 
 function parseActionDate(value) {

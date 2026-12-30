@@ -37,3 +37,7 @@ test("tolera desaparecimento transitório de participante já observado", () => 
   assert.equal(callState.shouldWaitForParticipant(callId, startedAt, startedAt.getTime() + 22_000), false);
   callState.forget(callId);
 });
+
+test("bloqueia DDD inexistente no fluxo legado", () => {
+  assert.throws(() => normalizePhone("23999991234"), /DDD inválido/);
+});

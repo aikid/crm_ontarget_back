@@ -1,3 +1,4 @@
+const { normalizeBrazilianDestination } = require("../lib/brazilian-phone");
 const http = require("node:http");
 const https = require("node:https");
 const env = require("../config/env");
@@ -18,12 +19,7 @@ function assertConfigured() {
 }
 
 function normalizePhone(value) {
-  let digits = String(value || "").replace(/\D/g, "");
-  if ((digits.length === 12 || digits.length === 13) && digits.startsWith("55")) digits = digits.slice(2);
-  if (!/^\d{10,11}$/.test(digits)) {
-    throw new HttpError(400, "Telefone deve conter apenas DDD e número, por exemplo 11947341276.");
-  }
-  return digits;
+  return normalizeBrazilianDestination(value).slice(2);
 }
 
 function pbxUrl(path) {

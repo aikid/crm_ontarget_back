@@ -37,3 +37,12 @@ test("valida a máquina de estados técnica da chamada", () => {
   assert.equal(isTerminalStatus("CONNECTED"), false);
   assert.throws(() => assertTransition("ENDED", "CONNECTED"), /Transição de chamada inválida/);
 });
+
+test("distingue o DDD 55 do DDI e recusa códigos inexistentes", () => {
+  assert.equal(toOverteleDialString("55 99999-1234"), "055999991234");
+  assert.equal(toOverteleDialString("+55 55 3333-1234"), "05533331234");
+  for (const ddd of ["00", "10", "20", "23", "36", "52", "72", "90"]) {
+    assert.throws(() => normalizeBrazilianDestination("+55" + ddd + "999991234"), { status: 400, message: /DDD inválido/ });
+  }
+  assert.throws(() => normalizeBrazilianDestination("+55 99999-1234"), /Telefone inválido/);
+});

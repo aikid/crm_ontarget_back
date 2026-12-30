@@ -89,3 +89,8 @@ test("aceita o modelo amplo da OnTarget e aplica os fallbacks definidos", () => 
   assert.equal(validated.candidates[0].vehicle, null);
   assert.equal(validated.candidates[1].vehicle, null);
 });
+
+test("recusa DDD inexistente na importação e preserva o DDD 55", () => {
+  assert.throws(() => normalizePhone("+55 23 99999-1234"), /DDD inválido/);
+  assert.equal(normalizePhone("(55) 99999-1234"), "+5555999991234");
+});

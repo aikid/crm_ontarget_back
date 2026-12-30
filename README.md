@@ -381,3 +381,7 @@ Essas chamadas usam `Call.origin = DIALER`, têm `leadId` nulo e registram os me
 Depois do encerramento, `POST /api/telephony/asterisk/dialer/calls/:callId/outcome` registra um dos mesmos desfechos visuais da operação em `DialerCallOutcome`. Esse registro é separado de `Attempt`: não incrementa tentativas, não altera lead, fila, reserva ou campanha. Uma chamada aceita somente um desfecho e a repetição do mesmo valor é idempotente.
 
 Quando o resultado avulso for `SCHEDULED`, o payload também exige `appointment.date` e `appointment.period` e aceita `appointment.seller`. Esses dados ficam no próprio `DialerCallOutcome`; não é criado um `Appointment`, pois a chamada não possui lead.
+
+### Validação de DDD
+
+O Discador aceita DDD e número com ou sem o DDI +55 e bloqueia DDDs inexistentes. A API verifica os códigos da Anatel na importação e antes das chamadas de leads e avulsas. Um número nacional de 10 ou 11 dígitos iniciado por 55 mantém o DDD 55. A validação não compara a região com a campanha nem verifica se a linha está ativa.
